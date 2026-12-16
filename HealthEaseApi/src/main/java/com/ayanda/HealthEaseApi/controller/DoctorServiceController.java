@@ -17,6 +17,7 @@ import java.util.List;
 public class DoctorServiceController {
 
     private final DoctorService doctorService;
+    private final com.ayanda.HealthEaseApi.service.AppointmentService appointmentService;
 
     @PostMapping("{userId}/doctor/medical-history/create")
     public ResponseEntity<ApiResponseDto> createPatientMedical(@PathVariable Long userId, @RequestBody MedicalRecordInfo recordData){
@@ -67,4 +68,18 @@ public class DoctorServiceController {
         }
     }
 
+    @PutMapping("{userId}/doctor/appointments/{appointmentId}/accept")
+    public ResponseEntity<ApiResponseDto> acceptAppointment(@PathVariable Long userId, @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(new ApiResponseDto(true, "Appointment updated", appointmentService.markAppointmentAsAccepted(appointmentId, userId)));
+    }
+
+    @PutMapping("{userId}/doctor/appointments/{appointmentId}/complete")
+    public ResponseEntity<ApiResponseDto> completeAppointment(@PathVariable Long userId, @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(new ApiResponseDto(true, "Appointment updated", appointmentService.markAppointmentAsCompleted(appointmentId, userId)));
+    }
+
+    @PutMapping("{userId}/doctor/appointments/{appointmentId}/cancel")
+    public ResponseEntity<ApiResponseDto> cancelAppointment(@PathVariable Long userId, @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(new ApiResponseDto(true, "Appointment updated", appointmentService.markAppointmentAsCancelled(appointmentId, userId)));
+    }
 }
