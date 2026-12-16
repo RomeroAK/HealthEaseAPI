@@ -104,13 +104,9 @@ public class AppointmentService {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new RuntimeException("Appointment not found with id: " + appointmentId));
         requireOwner(appointment, userId, true);
-        if(appointment.getStatus().equals(Appointment.AppointmentStatus.CONFIRMED.toString().toLowerCase())){
-        appointment.setStatus(Appointment.AppointmentStatus.COMPLETED.name().toLowerCase());
-       Appointment updatedAppointment = appointmentRepository.save(appointment);
-       return mapToDto(updatedAppointment);
-        }
-
-        return mapToDto(appointment);
+        requireStatus(appointment, "confirmed");
+        appointment.setStatus("completed");
+        return mapToDto(appointmentRepository.save(appointment));
     }
 
     @org.springframework.transaction.annotation.Transactional
@@ -136,7 +132,7 @@ public class AppointmentService {
 
     private void requireOwner(Appointment appointment, Long userId, boolean doctorOnly) {
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !(auth.getPrincipal() instanceof com.ayanda.HealthEaseApi.additional.UserPrincipal principal)
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof com.ayanda.HealthEaseApi.additional.UserPrincipal principal)
                 || !java.util.Objects.equals(principal.getId(), userId)) {
             throw new org.springframework.security.access.AccessDeniedException("Appointment access denied");
         }
