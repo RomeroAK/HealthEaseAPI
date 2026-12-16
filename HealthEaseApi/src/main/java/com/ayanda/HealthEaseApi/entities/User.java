@@ -53,6 +53,7 @@ public class User {
         this.id = userId;
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public String getPassword() {
         return password;
     }
