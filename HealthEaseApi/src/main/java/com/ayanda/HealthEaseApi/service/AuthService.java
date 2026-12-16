@@ -157,6 +157,7 @@ public class AuthService {
                     .user(user)
                     .redirectTo(redirectTo)
                     .token(jwtToken)
+                    .refreshToken(jwtService.generateRefreshToken(userDetails))
                     .expiresIn(expirationTime / 1000) // Convert to seconds
                     .build();
 
@@ -179,8 +180,9 @@ public class AuthService {
                 User user = userRepository.findByUserName(username)
                         .orElseThrow(() -> new AuthException("User not found"));
 
-                if (jwtService.isTokenValid(refreshToken, (UserDetails) user)) {
-                    String newToken = jwtService.generateToken((UserDetails) user);
+                UserDetails principal = new com.ayanda.HealthEaseApi.additional.UserPrincipal(user);
+                if (jwtService.isRefreshTokenValid(refreshToken, principal)) {
+                    String newToken = jwtService.generateToken(principal);
                     long expirationTime = jwtService.getExpirationTime();
 
                     return AuthResponse.builder()
@@ -198,7 +200,7 @@ public class AuthService {
                     .build();
 
         } catch (Exception e) {
-            log.error("Error refreshing token", e);
+            log.warn("Refresh token rejected");
             return AuthResponse.builder()
                     .success(false)
                     .message("Token refresh failed")
