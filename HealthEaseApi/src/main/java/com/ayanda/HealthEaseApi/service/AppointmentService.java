@@ -28,17 +28,18 @@ public class AppointmentService {
                 .toList();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public AppointmentDto bookAppointment(Long patientId, AppointmentDto appointmentDto) {
         User user = userRepository.findById(patientId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + patientId));
         Patient patient = patientRepository.findByUser_id(patientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient", "userId", patientId));
 
-        MedicalHistory medicalHistory = medicalHistoryRepository.findByPatient_PatientId(patient.getPatientId()).get(0);
-        patient.setMedicalHistory(medicalHistory);
         Doctor doctor = doctorRepository.findByUser_Id(appointmentDto.getDoctorId())
                 .orElseThrow(() ->new ResourceNotFoundException("Doctor not found", "userId", patientId));
         Appointment appointment = mapToEntity(appointmentDto);
+        appointment.setAppointmentId(null);
+        appointment.setStatus("pending");
         appointment.setDoctor(doctor);
         appointment.setPatient(patient);
        Appointment savedAppointment = appointmentRepository.save(appointment);
@@ -66,7 +67,7 @@ public class AppointmentService {
         List<Appointment> allAppointments = appointmentRepository.findByDoctor_DoctorId(doctor.getDoctorId());
         List<AppointmentDto> upcomingAppointments = new ArrayList<>();
         for(Appointment ap: allAppointments){
-            if(ap.getStatus().equals(Appointment.AppointmentStatus.CONFIRMED.name().toLowerCase())){
+            if("confirmed".equalsIgnoreCase(ap.getStatus()) && ap.getAppointmentDateTime().isAfter(java.time.LocalDateTime.now())){
                 upcomingAppointments.add(mapToDto(ap));
             }
         }
@@ -80,10 +81,10 @@ public class AppointmentService {
 
         Patient doctor = patientRepository.findByUser_id(user.getId())
                 .orElseThrow(() -> new RuntimeException("Doctor not found by user_id: "+user.getId()));
-        List<Appointment> allAppointments = appointmentRepository.findByPatient_PatientIdOrderByAppointmentDateTimeDesc(patientId);
+        List<Appointment> allAppointments = appointmentRepository.findByPatient_PatientIdOrderByAppointmentDateTimeDesc(doctor.getPatientId());
         List<AppointmentDto> upcomingAppointments = new ArrayList<>();
         for(Appointment ap: allAppointments){
-            if(ap.getStatus().equals(Appointment.AppointmentStatus.CONFIRMED.name().toLowerCase())){
+            if("confirmed".equalsIgnoreCase(ap.getStatus()) && ap.getAppointmentDateTime().isAfter(java.time.LocalDateTime.now())){
                 upcomingAppointments.add(mapToDto(ap));
             }
         }
@@ -98,9 +99,11 @@ public class AppointmentService {
         return appointmentRepository.findByDoctor_DoctorIdOrderByAppointmentDateTimeDesc(doctor.getDoctorId()).stream().map(this::mapToDto).toList();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public AppointmentDto markAppointmentAsCompleted(Long appointmentId, Long userId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new RuntimeException("Appointment not found with id: " + appointmentId));
+        requireOwner(appointment, userId, true);
         if(appointment.getStatus().equals(Appointment.AppointmentStatus.CONFIRMED.toString().toLowerCase())){
         appointment.setStatus(Appointment.AppointmentStatus.COMPLETED.name().toLowerCase());
        Appointment updatedAppointment = appointmentRepository.save(appointment);
@@ -110,19 +113,46 @@ public class AppointmentService {
         return mapToDto(appointment);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public AppointmentDto markAppointmentAsCancelled(Long appointmentId, Long userId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new RuntimeException("Appointment not found with id: " + appointmentId));
+        requireOwner(appointment, userId, false);
+        requireStatus(appointment, "pending", "confirmed");
         appointment.setStatus(Appointment.AppointmentStatus.CANCELLED.toString().toLowerCase());
         Appointment savedAppointment = appointmentRepository.save(appointment);
         return mapToDto(savedAppointment);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public AppointmentDto markAppointmentAsAccepted(Long appointmentId, Long userId){
         Appointment appointment = appointmentRepository.findById(appointmentId).orElseThrow(() -> new RuntimeException("Appointment not found with id: "+appointmentId));
+        requireOwner(appointment, userId, true);
+        requireStatus(appointment, "pending");
         appointment.setStatus(Appointment.AppointmentStatus.CONFIRMED.toString().toLowerCase());
         Appointment savedAppointment = appointmentRepository.save(appointment);
         return mapToDto(savedAppointment);
+    }
+
+    private void requireOwner(Appointment appointment, Long userId, boolean doctorOnly) {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof com.ayanda.HealthEaseApi.additional.UserPrincipal principal)
+                || !java.util.Objects.equals(principal.getId(), userId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Appointment access denied");
+        }
+        boolean doctor = principal.getAuthorities().stream().anyMatch(a -> "DOCTOR".equals(a.getAuthority()))
+                && java.util.Objects.equals(appointment.getDoctor().getUser().getId(), userId);
+        boolean patient = principal.getAuthorities().stream().anyMatch(a -> "PATIENT".equals(a.getAuthority()))
+                && java.util.Objects.equals(appointment.getPatient().getUser().getId(), userId);
+        if (!doctor && (doctorOnly || !patient)) {
+            throw new org.springframework.security.access.AccessDeniedException("Appointment access denied");
+        }
+    }
+
+    private void requireStatus(Appointment appointment, String... allowed) {
+        if (java.util.Arrays.stream(allowed).noneMatch(s -> s.equalsIgnoreCase(appointment.getStatus()))) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Invalid appointment status transition");
+        }
     }
 
     public void linkPatientToDoctor(Patient patient, Doctor doctor) {
