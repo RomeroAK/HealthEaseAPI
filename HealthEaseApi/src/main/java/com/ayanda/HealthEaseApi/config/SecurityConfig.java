@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authz -> authz
-                        .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh").permitAll()
                         .requestMatchers("/api/doctors/**").hasAuthority("DOCTOR")
                         .requestMatchers("/api/patients/**", "/api/chatbot/**").hasAuthority("PATIENT")
                         .requestMatchers("/api/auth/**").authenticated()
