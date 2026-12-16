@@ -38,7 +38,7 @@ public class MedicalHistoryService {
         Doctor entityDoctor = doctorRepository.findByDoctorId(doctor.getId())
                 .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + doctor.getId()));
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !(auth.getPrincipal() instanceof com.ayanda.HealthEaseApi.additional.UserPrincipal principal)
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof com.ayanda.HealthEaseApi.additional.UserPrincipal principal)
                 || principal.getAuthorities().stream().noneMatch(a -> "DOCTOR".equals(a.getAuthority()))
                 || !java.util.Objects.equals(principal.getId(), entityDoctor.getUser().getId())
                 || entityDoctor.getPatients().stream().noneMatch(p -> java.util.Objects.equals(p.getPatientId(), entityPatient.getPatientId()))) {
@@ -83,7 +83,7 @@ public class MedicalHistoryService {
                 .id(medicalHistory.getMedicalHistoryId())
                 .bloodType(medicalHistory.getBloodType())
                 .height(medicalHistory.getHeight())
-                .created(LocalDateTime.now())
+                .created(medicalHistory.getCreatedAt())
                 .weight(medicalHistory.getWeight())
                 .allergies(parseAllergies(medicalHistory.getAllergies()))
                 .chronicConditions(parseConditions(medicalHistory.getChronicConditions()))
@@ -104,7 +104,7 @@ public class MedicalHistoryService {
         return MedicalHistory.builder()
                 .medicalHistoryId(dto.getId())
                 .bloodType(dto.getBloodType())
-                .createdAt(dto.getCreated())
+                .createdAt(LocalDateTime.now())
                 .height(dto.getHeight())
                 .weight(dto.getWeight())
                 .allergies(serializeAllergies(dto.getAllergies()))
