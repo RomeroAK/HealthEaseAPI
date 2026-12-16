@@ -27,6 +27,7 @@ public class MedicalHistoryService {
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
 
+    @org.springframework.transaction.annotation.Transactional
     public MedicalHistoryDto createMedicalHistory(MedicalHistoryDto medicalHistoryDto) {
         PatientSummaryDto patient = medicalHistoryDto.getPatient();
         DoctorSummaryDto doctor = medicalHistoryDto.getDoctor();
@@ -36,9 +37,19 @@ public class MedicalHistoryService {
 
         Doctor entityDoctor = doctorRepository.findByDoctorId(doctor.getId())
                 .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + doctor.getId()));
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof com.ayanda.HealthEaseApi.additional.UserPrincipal principal)
+                || principal.getAuthorities().stream().noneMatch(a -> "DOCTOR".equals(a.getAuthority()))
+                || !java.util.Objects.equals(principal.getId(), entityDoctor.getUser().getId())
+                || entityDoctor.getPatients().stream().noneMatch(p -> java.util.Objects.equals(p.getPatientId(), entityPatient.getPatientId()))) {
+            throw new org.springframework.security.access.AccessDeniedException("Medical record access denied");
+        }
         medicalHistoryDto.setDoctor(DoctorSummaryDto.fromEntity(entityDoctor));
         medicalHistoryDto.setPatient(PatientSummaryDto.fromEntity(entityPatient));
         MedicalHistory medicalHistory = mapToEntity(medicalHistoryDto);
+        medicalHistory.setMedicalHistoryId(null);
+        medicalHistory.setPatient(entityPatient);
+        medicalHistory.setDoctor(entityDoctor);
         MedicalHistory savedHistory = medicalHistoryRepository.save(medicalHistory);
         return mapToDto(savedHistory);
     }
