@@ -20,7 +20,6 @@ public class AppointmentDto {
     private Long id;
     private Long patientId;
     private Long doctorId;
-    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDateTime appointmentDateTime;
     private String appointmentType;
 //    private Appointment.AppointmentStatus status;
