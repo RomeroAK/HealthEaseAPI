@@ -146,4 +146,12 @@ public class PatientServiceController {
 
 
 
+    @PutMapping("/{userId}/patient/appointments/{appointmentId}/cancel")
+    public ResponseEntity<ApiResponseDto> cancelAppointment(@PathVariable Long userId, @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(new ApiResponseDto(true, "Appointment cancelled", appointmentService.markAppointmentAsCancelled(appointmentId, userId)));
+    }
+    @GetMapping("/{userId}/patient/appointments/{appointmentId}")
+    public ResponseEntity<ApiResponseDto> getAppointment(@PathVariable Long userId, @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(new ApiResponseDto(true, "Appointment retrieved", appointmentService.getOwnedAppointment(appointmentId, userId)));
+    }
 }
