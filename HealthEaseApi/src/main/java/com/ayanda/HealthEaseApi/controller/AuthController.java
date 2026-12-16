@@ -37,12 +37,12 @@ public class AuthController {
         if (response.getSuccess()) {
             return ResponseEntity.ok(response);
         } else {
-            return ResponseEntity.badRequest().body(response);
+            return ResponseEntity.status(401).body(response);
         }
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refreshToken(@RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<AuthResponse> refreshToken(@RequestHeader(value = "Authorization", required = false) String authHeader) {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             String refreshToken = authHeader.substring(7);
             AuthResponse response = authService.refreshToken(refreshToken);
@@ -50,11 +50,11 @@ public class AuthController {
             if (response.getSuccess()) {
                 return ResponseEntity.ok(response);
             } else {
-                return ResponseEntity.badRequest().body(response);
+                return ResponseEntity.status(401).body(response);
             }
         }
 
-        return ResponseEntity.badRequest().body(
+        return ResponseEntity.status(401).body(
                 AuthResponse.builder()
                         .success(false)
                         .message("Invalid authorization header")
