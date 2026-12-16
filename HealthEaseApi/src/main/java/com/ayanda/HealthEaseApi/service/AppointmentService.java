@@ -30,6 +30,13 @@ public class AppointmentService {
 
     @org.springframework.transaction.annotation.Transactional
     public AppointmentDto bookAppointment(Long patientId, AppointmentDto appointmentDto) {
+        if (appointmentDto.getDoctorId() == null || appointmentDto.getAppointmentDateTime() == null
+                || !appointmentDto.getAppointmentDateTime().isAfter(java.time.LocalDateTime.now())
+                || appointmentDto.getAppointmentType() == null || appointmentDto.getAppointmentType().isBlank()
+                || appointmentDto.getReason() == null || appointmentDto.getReason().isBlank()
+                || appointmentDto.getReason().length() > 500) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid appointment details");
+        }
         User user = userRepository.findById(patientId)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + patientId));
         Patient patient = patientRepository.findByUser_id(patientId)
@@ -102,7 +109,7 @@ public class AppointmentService {
     @org.springframework.transaction.annotation.Transactional
     public AppointmentDto markAppointmentAsCompleted(Long appointmentId, Long userId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Appointment not found with id: " + appointmentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
         requireOwner(appointment, userId, true);
         requireStatus(appointment, "confirmed");
         appointment.setStatus("completed");
@@ -112,7 +119,7 @@ public class AppointmentService {
     @org.springframework.transaction.annotation.Transactional
     public AppointmentDto markAppointmentAsCancelled(Long appointmentId, Long userId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Appointment not found with id: " + appointmentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
         requireOwner(appointment, userId, false);
         requireStatus(appointment, "pending", "confirmed");
         appointment.setStatus(Appointment.AppointmentStatus.CANCELLED.toString().toLowerCase());
@@ -122,12 +129,20 @@ public class AppointmentService {
 
     @org.springframework.transaction.annotation.Transactional
     public AppointmentDto markAppointmentAsAccepted(Long appointmentId, Long userId){
-        Appointment appointment = appointmentRepository.findById(appointmentId).orElseThrow(() -> new RuntimeException("Appointment not found with id: "+appointmentId));
+        Appointment appointment = appointmentRepository.findById(appointmentId).orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
         requireOwner(appointment, userId, true);
         requireStatus(appointment, "pending");
         appointment.setStatus(Appointment.AppointmentStatus.CONFIRMED.toString().toLowerCase());
         Appointment savedAppointment = appointmentRepository.save(appointment);
         return mapToDto(savedAppointment);
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public AppointmentDto getOwnedAppointment(Long appointmentId, Long userId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment", "id", appointmentId));
+        requireOwner(appointment, userId, false);
+        return mapToDto(appointment);
     }
 
     private void requireOwner(Appointment appointment, Long userId, boolean doctorOnly) {
@@ -170,6 +185,8 @@ public class AppointmentService {
 public AppointmentDto mapToDto(Appointment appointment) {
     return AppointmentDto.builder()
             .id(appointment.getAppointmentId())
+            .patientId(appointment.getPatient().getPatientId())
+            .doctorId(appointment.getDoctor().getDoctorId())
             .appointmentDateTime(appointment.getAppointmentDateTime())
             .appointmentType(appointment.getAppointmentType())
             .status(appointment.getStatus())
