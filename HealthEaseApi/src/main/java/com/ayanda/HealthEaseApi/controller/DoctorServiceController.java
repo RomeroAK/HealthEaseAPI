@@ -19,14 +19,14 @@ public class DoctorServiceController {
     private final DoctorService doctorService;
 
     @PostMapping("{userId}/doctor/medical-history/create")
-    public ResponseEntity<ApiResponseDto> createPatientMedical(@PathVariable Long userId, MedicalRecordInfo recordData){
+    public ResponseEntity<ApiResponseDto> createPatientMedical(@PathVariable Long userId, @RequestBody MedicalRecordInfo recordData){
         try {
             MedicalHistoryDto savedMH = doctorService.createMedicalHistory(recordData.getMedicalHistoryInfo());
             return ResponseEntity.ok(new ApiResponseDto(true, "Medical history saved successfully", savedMH));
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
 
     }
@@ -39,7 +39,7 @@ public class DoctorServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -51,7 +51,7 @@ public class DoctorServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -63,7 +63,7 @@ public class DoctorServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
