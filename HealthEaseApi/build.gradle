@@ -10,7 +10,7 @@ group =  'com.ayanda'
 version = '0.0.1-SNAPSHOT'
 
 bootWar {
-	mainClass = 'com.ayanda.HealthEaseAp.HealthEaseApiApplication' // replace with your actual main class
+	mainClass = 'com.ayanda.HealthEaseApi.HealthEaseApiApplication' // replace with your actual main class
 }
 
 
