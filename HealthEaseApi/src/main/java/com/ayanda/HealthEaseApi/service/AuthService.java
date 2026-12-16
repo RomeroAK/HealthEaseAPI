@@ -40,6 +40,10 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         try {
+            if (request.getUserRole() != UserRole.PATIENT && request.getUserRole() != UserRole.DOCTOR) {
+                return AuthResponse.builder().success(false)
+                        .message("Invalid registration role").build();
+            }
             // Validate passwords match
             if (!request.getPassword().equals(request.getConfirmPassword())) {
                 return AuthResponse.builder()
