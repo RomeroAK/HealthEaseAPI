@@ -38,7 +38,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -51,7 +51,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -63,7 +63,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -77,7 +77,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -89,7 +89,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -103,7 +103,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -115,7 +115,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -128,7 +128,7 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
@@ -140,10 +140,18 @@ public class PatientServiceController {
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(404).body(new ApiResponseDto(false, e.getMessage()));
         } catch (UnauthorizedException e) {
-            return ResponseEntity.status(500).body(new ApiResponseDto(false, "An error occurred"));
+            return ResponseEntity.status(403).body(new ApiResponseDto(false, "Access denied"));
         }
     }
 
 
 
+    @PutMapping("/{userId}/patient/appointments/{appointmentId}/cancel")
+    public ResponseEntity<ApiResponseDto> cancelAppointment(@PathVariable Long userId, @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(new ApiResponseDto(true, "Appointment cancelled", appointmentService.markAppointmentAsCancelled(appointmentId, userId)));
+    }
+    @GetMapping("/{userId}/patient/appointments/{appointmentId}")
+    public ResponseEntity<ApiResponseDto> getAppointment(@PathVariable Long userId, @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(new ApiResponseDto(true, "Appointment retrieved", appointmentService.getOwnedAppointment(appointmentId, userId)));
+    }
 }

@@ -38,12 +38,14 @@ public class JwtService {
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return buildToken(extraClaims, userDetails, jwtConfig.getExpiration());
+        Map<String, Object> claims = new HashMap<>(extraClaims);
+        claims.put("token_type", "access");
+        return buildToken(claims, userDetails, jwtConfig.getExpiration());
     }
 
 
     public String generateRefreshToken(UserDetails userDetails) {
-        return buildToken(new HashMap<>(), userDetails, jwtConfig.getRefreshTokenExpiration());
+        return buildToken(Map.of("token_type", "refresh"), userDetails, jwtConfig.getRefreshTokenExpiration());
     }
 
     private String buildToken(Map<String, Object> extraClaims, UserDetails userDetails, long expiration) {
@@ -58,7 +60,14 @@ public class JwtService {
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
+        return "access".equals(extractClaim(token, claims -> claims.get("token_type", String.class)))
+                && username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    }
+
+    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
+        return "refresh".equals(extractClaim(token, claims -> claims.get("token_type", String.class)))
+                && userDetails.getUsername().equals(extractUsername(token))
+                && !isTokenExpired(token) && userDetails.isEnabled();
     }
 
     private boolean isTokenExpired(String token) {
